@@ -8,7 +8,7 @@ from app.config import get_settings
 
 settings = get_settings()
 
-connect_args = dict()
+connect_args = {}
 if settings.database_ssl:
     connect_args["ssl"] = "require"
 
