@@ -1,4 +1,0 @@
-fastapi[standard]>=0.162
-pydantic-settings>=2.16
-psycopg[binary]>=3.2,<4
-httpx>=0.28,<1

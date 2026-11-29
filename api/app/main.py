@@ -1,38 +1,46 @@
-from fastapi import APIRouter, FastAPI, Request
+"""FastAPI main using uvicorn"""
+
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from sqlalchemy.exc import IntegrityError
 
 from app.config import get_settings
-from app.repositories.postgres import DatabaseUnavailable
-from app.routers import communities, me
-
-settings = get_settings()
-
-app = FastAPI(title="KhouryConnect API", version="0.1.0")
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=settings.cors_origins,
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
-api_v1 = APIRouter(prefix="/api/v1")
+from app.db import engine
+from app.errors import integrity_error_handler
+from app.routers import api_router
 
 
-@app.exception_handler(DatabaseUnavailable)
-def database_unavailable(request: Request, error: DatabaseUnavailable) -> JSONResponse:
-    return JSONResponse(status_code=503, content={"detail": "Database unavailable"})
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
+    # startup - runs once until "yield"
+    yield
+    # shutdown - run remaining code
+    await engine.dispose()
 
 
-@api_v1.get("/health", tags=["health"])
-def health() -> dict[str, str]:
-    return {"status": "ok"}
+def create_app() -> FastAPI:
+    settings = get_settings()
+
+    app = FastAPI(
+        title="KhouryConnect API",
+        version="0.1.0",
+        lifespan=lifespan,
+    )
+
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origins,
+        allow_credentials=False,
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+        allow_headers=["Authorization", "Content-Type"],
+    )
+
+    app.include_router(api_router)
+    app.add_exception_handler(IntegrityError, integrity_error_handler)
+    return app
 
 
-api_v1.include_router(communities.router)
-api_v1.include_router(me.router)
-
-# Include all routes
-app.include_router(api_v1)
+app = create_app()  # loaded by uvicorn

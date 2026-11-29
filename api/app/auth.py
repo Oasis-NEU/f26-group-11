@@ -1,47 +1,54 @@
+"""Verify Supabase access tokens (ES256, checked against the project's JWKS)."""
+
+import asyncio
+from typing import Annotated
 from uuid import UUID
 
-import httpx
-from fastapi import HTTPException, status
+import jwt
+from fastapi import Depends, HTTPException, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
-from app.config import Settings
+from app.config import get_settings
+
+ISSUER = f"{get_settings().supabase_url}/auth/v1"
+# Caches the public keys; fetches again only for an unknown key id or after 5 minutes.
+_jwks = jwt.PyJWKClient(f"{ISSUER}/.well-known/jwks.json", cache_keys=True, timeout=5)
+_bearer = HTTPBearer(auto_error=False)
 
 
-def unauthorized() -> HTTPException:
+def _unauthorized(detail: str) -> HTTPException:
     return HTTPException(
-        status.HTTP_401_UNAUTHORIZED,
-        "Not authenticated",
-        headers={"WWW-Authenticate": "Bearer"},
+        status.HTTP_401_UNAUTHORIZED, detail, headers={"WWW-Authenticate": "Bearer"}
     )
 
 
-def verify_supabase_user(token: str, settings: Settings) -> UUID:
-    """Resolve the identity using Supabase Auth's server-verified user endpoint."""
-    if not settings.supabase_url or not settings.supabase_publishable_key:
-        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Authentication unavailable")
+async def get_current_user_id(
+    creds: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
+) -> UUID:
+    """Return the verified user's id (the token's `sub` claim), or raise 401/403/503."""
+    if creds is None:
+        raise _unauthorized("Not authenticated")
+    token = creds.credentials
     try:
-        response = httpx.get(
-            f"{settings.supabase_url.rstrip('/')}/auth/v1/user",
-            headers={
-                "apikey": settings.supabase_publishable_key.get_secret_value(),
-                "Authorization": f"Bearer {token}",
-            },
-            timeout=5.0,
-            follow_redirects=False,
+        # PyJWKClient fetches keys over blocking HTTP, so keep it off the event loop.
+        signing_key = await asyncio.to_thread(_jwks.get_signing_key_from_jwt, token)
+        claims = jwt.decode(
+            token,
+            signing_key.key,
+            algorithms=["ES256"],
+            audience="authenticated",
+            issuer=ISSUER,
+            options={"require": ["exp", "sub"]},
         )
-    except httpx.RequestError as error:
+    except jwt.PyJWKClientConnectionError as exc:
         raise HTTPException(
-            status.HTTP_503_SERVICE_UNAVAILABLE, "Authentication unavailable"
-        ) from error
-    if response.status_code in (400, 401, 403):
-        raise unauthorized()
-    if response.status_code != 200:
-        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Authentication unavailable")
-    try:
-        user_id = response.json()["id"]
-        if not isinstance(user_id, str):
-            raise TypeError("Unexpected Auth identity")
-        return UUID(user_id)
-    except (ValueError, KeyError, TypeError) as error:
-        raise HTTPException(
-            status.HTTP_503_SERVICE_UNAVAILABLE, "Authentication unavailable"
-        ) from error
+            status.HTTP_503_SERVICE_UNAVAILABLE, "Auth service unavailable"
+        ) from exc
+    except jwt.PyJWTError as exc:
+        raise _unauthorized("Invalid or expired token") from exc
+
+    email = (claims.get("email") or "").lower()
+    if not email.endswith("@northeastern.edu"):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "A Northeastern email is required")
+
+    return UUID(claims["sub"])
