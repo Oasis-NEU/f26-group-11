@@ -16,7 +16,9 @@ SessionDep = Annotated[AsyncSession, Depends(get_session, scope="function")]
 CurrentUserIdDep = Annotated[UUID, Depends(get_current_user_id)]
 
 
-# Added later
-# CommunityRepoDep = Annotated[CommunityRepository, Depends(get_community_repo)]
+# DB table repos
 def get_community_repo(session: SessionDep) -> CommunityRepository:
     return CommunityRepository(session)
+
+
+CommunityRepoDep = Annotated[CommunityRepository, Depends(get_community_repo)]

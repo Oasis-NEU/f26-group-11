@@ -38,17 +38,20 @@ async def get_current_user_id(
             algorithms=["ES256"],
             audience="authenticated",
             issuer=ISSUER,
+            leeway=30,  # allow small clock skew between Supabase and this server
             options={"require": ["exp", "sub"]},
         )
+        user_id = UUID(claims["sub"])
     except jwt.PyJWKClientConnectionError as exc:
         raise HTTPException(
             status.HTTP_503_SERVICE_UNAVAILABLE, "Auth service unavailable"
         ) from exc
-    except jwt.PyJWTError as exc:
+    except (jwt.PyJWTError, ValueError) as exc:
         raise _unauthorized("Invalid or expired token") from exc
 
-    email = (claims.get("email") or "").lower()
-    if not email.endswith("@northeastern.edu"):
+    # small domain check to ensure it is a Northeastern email; no confirmation feature added yet
+    email = claims.get("email")
+    if not isinstance(email, str) or not email.lower().endswith("@northeastern.edu"):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "A Northeastern email is required")
 
-    return UUID(claims["sub"])
+    return user_id

@@ -13,19 +13,20 @@ from fastapi.security import HTTPAuthorizationCredentials
 from app import auth
 
 PRIVATE_KEY = ec.generate_private_key(ec.SECP256R1())
+OTHER_KEY = ec.generate_private_key(ec.SECP256R1())
 USER_ID = uuid4()
 
 
 def make_token(key=PRIVATE_KEY, **overrides) -> str:
-    """Sign a token shaped like a Supabase access token; overrides replace claims."""
+    """Sign a token shaped like a Supabase access token; overrides replace claims, None drops one."""
     claims = {
         "sub": str(USER_ID),
         "aud": "authenticated",
         "iss": auth.ISSUER,
         "exp": int(time.time()) + 60,
         "email": "student@northeastern.edu",
-    }
-    return jwt.encode(claims | overrides, key, algorithm="ES256")
+    } | overrides
+    return jwt.encode({k: v for k, v in claims.items() if v is not None}, key, algorithm="ES256")
 
 
 @pytest.fixture(autouse=True)
@@ -41,9 +42,7 @@ def fake_jwks(monkeypatch):
 async def verify(token: str | None):
     """Call the dependency the way FastAPI would, with or without a bearer token."""
     creds = (
-        None
-        if token is None
-        else HTTPAuthorizationCredentials(scheme="Bearer", credentials=token)
+        None if token is None else HTTPAuthorizationCredentials(scheme="Bearer", credentials=token)
     )
     return await auth.get_current_user_id(creds)
 
@@ -52,30 +51,64 @@ async def test_valid_token_returns_user_id():
     assert await verify(make_token()) == USER_ID
 
 
-@pytest.mark.parametrize(
-    "token",
-    [
-        None,
-        "not-a-jwt",
-        make_token(exp=int(time.time()) - 60),
-        make_token(aud="anon"),
-        make_token(iss="https://evil.example/auth/v1"),
-        make_token(key=ec.generate_private_key(ec.SECP256R1())),
-    ],
-    ids=["missing", "garbage", "expired", "wrong-audience", "wrong-issuer", "wrong-key"],
-)
-async def test_bad_token_returns_401(token):
+@pytest.mark.parametrize("token", [None, "not-a-jwt"], ids=["missing", "garbage"])
+async def test_unusable_token_returns_401(token):
     with pytest.raises(HTTPException) as exc:
         await verify(token)
     assert exc.value.status_code == 401
     assert exc.value.headers == {"WWW-Authenticate": "Bearer"}
 
 
-@pytest.mark.parametrize("email", ["bob@gmail.com", "x@northeastern.edu.evil.com", None])
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {"exp": int(time.time()) - 120},  # past the 30 s leeway
+        {"aud": "anon"},
+        {"iss": "https://evil.example/auth/v1"},
+        {"key": OTHER_KEY},
+        {"exp": None},
+        {"sub": None},
+        {"aud": None},
+        {"sub": "service"},
+    ],
+    ids=[
+        "expired",
+        "wrong-audience",
+        "wrong-issuer",
+        "wrong-key",
+        "no-exp",
+        "no-sub",
+        "no-aud",
+        "non-uuid-sub",
+    ],
+)
+async def test_bad_token_returns_401(overrides):
+    # Signed inside the test so a slow run cannot expire the token and mask the real check.
+    with pytest.raises(HTTPException) as exc:
+        await verify(make_token(**overrides))
+    assert exc.value.status_code == 401
+    assert exc.value.headers == {"WWW-Authenticate": "Bearer"}
+
+
+@pytest.mark.parametrize(
+    "email",
+    [
+        "bob@gmail.com",
+        "x@northeastern.edu.evil.com",
+        "x@evilnortheastern.edu",
+        ["a@northeastern.edu"],
+        None,
+    ],
+    ids=["other-domain", "suffix-trick", "lookalike", "not-a-string", "missing"],
+)
 async def test_non_northeastern_email_returns_403(email):
     with pytest.raises(HTTPException) as exc:
         await verify(make_token(email=email))
     assert exc.value.status_code == 403
+
+
+async def test_token_expired_within_leeway_is_accepted():
+    assert await verify(make_token(exp=int(time.time()) - 10)) == USER_ID
 
 
 async def test_uppercase_northeastern_email_is_allowed():
