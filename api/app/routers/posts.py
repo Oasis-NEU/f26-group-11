@@ -1,19 +1,18 @@
 """Routes for posts: the community feed, and reading, writing and deleting single posts."""
 
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import APIRouter, HTTPException, Query, status
+from sqlalchemy import Row
 
 from app.deps import (
     CommunityDep,
     CurrentUserIdDep,
     MemberRepoDep,
     OwnPostDep,
-    PostDep,
     PostRepoDep,
 )
-from app.models.post import Post
 from app.schemas.posts import PostCreate, PostRead, PostUpdate
 
 router = APIRouter(tags=["posts"])
@@ -21,14 +20,14 @@ router = APIRouter(tags=["posts"])
 
 @router.get("/communities/{slug}/posts", response_model=list[PostRead])
 async def list_posts(
-    _user_id: CurrentUserIdDep,
+    user_id: CurrentUserIdDep,
     community: CommunityDep,
     repo: PostRepoDep,
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
     before: datetime | None = None,
-) -> list[Post]:
+) -> list[Row[Any]]:
     """Newest posts first. For the next page, pass the last post's created_at as before."""
-    return await repo.list_for_community(community.community_id, limit, before)
+    return await repo.list_for_community(community.community_id, user_id, limit, before)
 
 
 @router.post(
@@ -40,7 +39,7 @@ async def create_post(
     body: PostCreate,
     posts: PostRepoDep,
     members: MemberRepoDep,
-) -> Post:
+) -> Row[Any]:
     """Create a post in the community. Only members can post."""
     if not await members.is_member(user_id, community.community_id):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Join this community to post")
@@ -48,13 +47,16 @@ async def create_post(
 
 
 @router.get("/posts/{post_id}", response_model=PostRead)
-async def get_post(_user_id: CurrentUserIdDep, post: PostDep) -> Post:
+async def get_post(user_id: CurrentUserIdDep, post_id: int, repo: PostRepoDep) -> Row[Any]:
     """Return one post."""
+    post = await repo.get_with_stats(post_id, user_id)
+    if post is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Post not found")
     return post
 
 
 @router.patch("/posts/{post_id}", response_model=PostRead)
-async def update_post(post: OwnPostDep, changes: PostUpdate, repo: PostRepoDep) -> Post:
+async def update_post(post: OwnPostDep, changes: PostUpdate, repo: PostRepoDep) -> Row[Any]:
     """Edit your own post. Omitted or null fields stay unchanged."""
     return await repo.update(post, changes.model_dump(exclude_none=True))
 

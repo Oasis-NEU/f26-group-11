@@ -2,11 +2,17 @@
 
 from uuid import UUID
 
-from sqlalchemy import delete
-from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy import delete, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.post_vote import PostVote
+
+# Cast a vote, or if the user already voted on this post, replace its value.
+_UPSERT_VOTE = text("""
+    INSERT INTO post_votes (user_id, post_id, value)
+    VALUES (:user_id, :post_id, :value)
+    ON CONFLICT (user_id, post_id) DO UPDATE SET value = EXCLUDED.value
+""")
 
 
 class VoteRepository:
@@ -17,12 +23,8 @@ class VoteRepository:
 
     async def set_vote(self, user_id: UUID, post_id: int, value: int) -> None:
         """Insert the user's vote, or change its value if one exists."""
-        stmt = insert(PostVote).values(user_id=user_id, post_id=post_id, value=value)
         await self.session.execute(
-            stmt.on_conflict_do_update(
-                index_elements=[PostVote.user_id, PostVote.post_id],
-                set_={"value": stmt.excluded.value},
-            )
+            _UPSERT_VOTE, {"user_id": user_id, "post_id": post_id, "value": value}
         )
 
     async def remove(self, user_id: UUID, post_id: int) -> None:
