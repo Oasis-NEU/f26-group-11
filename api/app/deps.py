@@ -8,13 +8,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth import get_current_user_id
 from app.db import get_session
+from app.models.comment import Comment
 from app.models.community import Community
 from app.models.post import Post
 
 # repo imports
+from app.repositories.comments import CommentRepository
 from app.repositories.communities import CommunityRepository
 from app.repositories.community_members import CommunityMemberRepository
 from app.repositories.posts import PostRepository
+from app.repositories.professors import ProfessorRepository
 from app.repositories.users import UserRepository
 from app.repositories.votes import VoteRepository
 
@@ -90,3 +93,34 @@ def get_vote_repo(session: SessionDep) -> VoteRepository:
 
 
 VoteRepoDep = Annotated[VoteRepository, Depends(get_vote_repo)]
+
+
+def get_comment_repo(session: SessionDep) -> CommentRepository:
+    """Give a route a CommentRepository bound to this request's session."""
+    return CommentRepository(session)
+
+
+CommentRepoDep = Annotated[CommentRepository, Depends(get_comment_repo)]
+
+
+async def get_own_comment(
+    user_id: CurrentUserIdDep, comment_id: int, repo: CommentRepoDep
+) -> Comment:
+    """Load the comment named in the URL: 404 if missing, 403 if the user didn't write it."""
+    comment = await repo.get_by_id(comment_id)
+    if comment is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Comment not found")
+    if comment.author_id != user_id:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "You can only change your own comments")
+    return comment
+
+
+OwnCommentDep = Annotated[Comment, Depends(get_own_comment)]
+
+
+def get_professor_repo(session: SessionDep) -> ProfessorRepository:
+    """Give a route a ProfessorRepository bound to this request's session."""
+    return ProfessorRepository(session)
+
+
+ProfessorRepoDep = Annotated[ProfessorRepository, Depends(get_professor_repo)]
