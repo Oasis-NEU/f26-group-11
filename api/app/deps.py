@@ -1,67 +1,92 @@
+"""FastAPI dependencies, using Annotated aliases"""
+
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import Depends, Header, HTTPException, status
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from fastapi import Depends, HTTPException, status
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth import unauthorized, verify_supabase_user
-from app.config import Settings, get_settings
-from app.repositories.base import CommunityRepo, UserRepo
-from app.repositories.postgres import Database, PostgresCommunityRepo, PostgresUserRepo
-from app.repositories.supabase import SupabaseCommunityRepo, SupabaseDataAPI, SupabaseUserRepo
-from app.schemas.users import UserOut
+from app.auth import get_current_user_id
+from app.db import get_session
+from app.models.community import Community
+from app.models.post import Post
 
-SettingsDep = Annotated[Settings, Depends(get_settings)]
-bearer = HTTPBearer(auto_error=False)
+# repo imports
+from app.repositories.communities import CommunityRepository
+from app.repositories.community_members import CommunityMemberRepository
+from app.repositories.posts import PostRepository
+from app.repositories.users import UserRepository
+from app.repositories.votes import VoteRepository
 
-
-def get_user_repo(
-    settings: SettingsDep,
-    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
-) -> UserRepo:
-    if settings.repository_backend == "supabase":
-        token = credentials.credentials if credentials is not None else None
-        return SupabaseUserRepo(SupabaseDataAPI(settings, token))
-    return PostgresUserRepo(Database(settings.database_url))
+SessionDep = Annotated[AsyncSession, Depends(get_session, scope="function")]
+CurrentUserIdDep = Annotated[UUID, Depends(get_current_user_id)]
 
 
-def get_community_repo(settings: SettingsDep) -> CommunityRepo:
-    if settings.repository_backend == "supabase":
-        return SupabaseCommunityRepo(SupabaseDataAPI(settings))
-    return PostgresCommunityRepo(Database(settings.database_url))
+# DB table repos
+def get_community_repo(session: SessionDep) -> CommunityRepository:
+    """Give a route a CommunityRepository bound to this request's session."""
+    return CommunityRepository(session)
+
+CommunityRepoDep = Annotated[CommunityRepository, Depends(get_community_repo)]
+
+def get_user_repo(session: SessionDep) -> UserRepository:
+    """Give a route a UserRepository bound to this request's session."""
+    return UserRepository(session)
+
+UserRepoDep = Annotated[UserRepository, Depends(get_user_repo)]
 
 
-def get_optional_user(
-    settings: SettingsDep,
-    users: Annotated[UserRepo, Depends(get_user_repo)],
-    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
-    authorization: Annotated[str | None, Header()] = None,
-    x_dev_user: Annotated[str | None, Header()] = None,
-) -> UserOut | None:
-    if credentials is not None:
-        user_id = verify_supabase_user(credentials.credentials, settings)
-        user = users.get(user_id)
-        if user is None:
-            raise HTTPException(status.HTTP_404_NOT_FOUND, "User profile not found")
-        return user
-    if authorization is not None:
-        raise unauthorized()
-    if settings.app_env != "prod" and settings.dev_auth_enabled and x_dev_user is not None:
-        try:
-            return users.get(UUID(x_dev_user))
-        except ValueError:
-            raise unauthorized()
-    return None
+def get_member_repo(session: SessionDep) -> CommunityMemberRepository:
+    """Give a route a CommunityMemberRepository bound to this request's session."""
+    return CommunityMemberRepository(session)
 
 
-def get_current_user(
-    user: Annotated[UserOut | None, Depends(get_optional_user)],
-) -> UserOut:
-    if user is None:
-        raise unauthorized()
-    return user
+MemberRepoDep = Annotated[CommunityMemberRepository, Depends(get_member_repo)]
 
 
-CurrentUser = Annotated[UserOut, Depends(get_current_user)]
-OptionalUser = Annotated[UserOut | None, Depends(get_optional_user)]
-CommunityRepoDep = Annotated[CommunityRepo, Depends(get_community_repo)]
+async def get_community(slug: str, repo: CommunityRepoDep) -> Community:
+    """Load the community named in the URL, or raise 404."""
+    community = await repo.get_by_slug(slug)
+    if community is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Community not found")
+    return community
+
+
+CommunityDep = Annotated[Community, Depends(get_community)]
+
+
+def get_post_repo(session: SessionDep) -> PostRepository:
+    """Give a route a PostRepository bound to this request's session."""
+    return PostRepository(session)
+
+
+PostRepoDep = Annotated[PostRepository, Depends(get_post_repo)]
+
+
+async def get_post(post_id: int, repo: PostRepoDep) -> Post:
+    """Load the post named in the URL, or raise 404."""
+    post = await repo.get_by_id(post_id)
+    if post is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Post not found")
+    return post
+
+
+PostDep = Annotated[Post, Depends(get_post)]
+
+
+async def get_own_post(user_id: CurrentUserIdDep, post: PostDep) -> Post:
+    """Load the post named in the URL, or raise 403 if the signed-in user didn't write it."""
+    if post.author_id != user_id:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "You can only change your own posts")
+    return post
+
+
+OwnPostDep = Annotated[Post, Depends(get_own_post)]
+
+
+def get_vote_repo(session: SessionDep) -> VoteRepository:
+    """Give a route a VoteRepository bound to this request's session."""
+    return VoteRepository(session)
+
+
+VoteRepoDep = Annotated[VoteRepository, Depends(get_vote_repo)]

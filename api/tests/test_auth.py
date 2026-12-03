@@ -1,109 +1,125 @@
-import httpx
+"""Tests for Supabase token verification, using a locally generated ES256 key."""
+
+import time
+from types import SimpleNamespace
+from uuid import uuid4
+
+import jwt
 import pytest
+from cryptography.hazmat.primitives.asymmetric import ec
+from fastapi import HTTPException
+from fastapi.security import HTTPAuthorizationCredentials
 
-from app.config import Settings, get_settings
-from app.main import app
-from app.repositories.fake import ALICE_ID, BOB_ID
+from app import auth
 
-
-def auth_response(monkeypatch, status_code=200, body=None):
-    calls = []
-
-    def request(url, **kwargs):
-        calls.append((url, kwargs))
-        return httpx.Response(status_code, json=body if body is not None else {"id": str(ALICE_ID)})
-
-    monkeypatch.setattr("app.auth.httpx.get", request)
-    return calls
+PRIVATE_KEY = ec.generate_private_key(ec.SECP256R1())
+OTHER_KEY = ec.generate_private_key(ec.SECP256R1())
+USER_ID = uuid4()
 
 
-def test_bearer_uses_verified_identity_and_supabase_key(client, monkeypatch):
-    calls = auth_response(monkeypatch)
-    response = client.get(
-        "/api/v1/me",
-        headers={"Authorization": "Bearer access-token", "X-Dev-User": str(BOB_ID)},
+def make_token(key=PRIVATE_KEY, **overrides) -> str:
+    """Sign a token shaped like a Supabase access token; overrides replace claims, None drops one."""
+    claims = {
+        "sub": str(USER_ID),
+        "aud": "authenticated",
+        "iss": auth.ISSUER,
+        "exp": int(time.time()) + 60,
+        "email": "student@northeastern.edu",
+    } | overrides
+    return jwt.encode({k: v for k, v in claims.items() if v is not None}, key, algorithm="ES256")
+
+
+@pytest.fixture(autouse=True)
+def fake_jwks(monkeypatch):
+    """Serve the test public key instead of fetching Supabase's JWKS."""
+    monkeypatch.setattr(
+        auth._jwks,
+        "get_signing_key_from_jwt",
+        lambda token: SimpleNamespace(key=PRIVATE_KEY.public_key()),
     )
-    assert response.status_code == 200
-    assert response.json()["user_id"] == str(ALICE_ID)
-    assert len(calls) == 1
-    url, options = calls[0]
-    assert url == "https://example.supabase.co/auth/v1/user"
-    assert options["headers"] == {
-        "apikey": "test-publishable-key",
-        "Authorization": "Bearer access-token",
-    }
-    assert options["timeout"] == 5.0
-    assert options["follow_redirects"] is False
 
 
-@pytest.mark.parametrize("status_code", [400, 401, 403])
-def test_rejected_token_cannot_fall_back_to_dev_user(client, monkeypatch, status_code):
-    auth_response(monkeypatch, status_code, {"message": "private upstream details"})
-    response = client.get(
-        "/api/v1/me", headers={"Authorization": "Bearer expired", "X-Dev-User": str(ALICE_ID)}
+async def verify(token: str | None):
+    """Call the dependency the way FastAPI would, with or without a bearer token."""
+    creds = (
+        None if token is None else HTTPAuthorizationCredentials(scheme="Bearer", credentials=token)
     )
-    assert response.status_code == 401
-    assert response.headers["www-authenticate"] == "Bearer"
-    assert "private upstream" not in response.text
+    return await auth.get_current_user_id(creds)
 
 
-@pytest.mark.parametrize("authorization", ["Basic abc", "Bearer", "Bearer "])
-def test_malformed_authorization_is_unauthorized(client, authorization):
-    assert client.get("/api/v1/me", headers={"Authorization": authorization}).status_code == 401
+async def test_valid_token_returns_user_id():
+    assert await verify(make_token()) == USER_ID
 
 
-def test_auth_transport_failure_is_503(client, monkeypatch):
-    def request(*args, **kwargs):
-        raise httpx.ConnectError("secret upstream detail")
-
-    monkeypatch.setattr("app.auth.httpx.get", request)
-    response = client.get("/api/v1/me", headers={"Authorization": "Bearer token"})
-    assert response.status_code == 503
-    assert response.json() == {"detail": "Authentication unavailable"}
+@pytest.mark.parametrize("token", [None, "not-a-jwt"], ids=["missing", "garbage"])
+async def test_unusable_token_returns_401(token):
+    with pytest.raises(HTTPException) as exc:
+        await verify(token)
+    assert exc.value.status_code == 401
+    assert exc.value.headers == {"WWW-Authenticate": "Bearer"}
 
 
-@pytest.mark.parametrize("status_code", [302, 429, 500, 503])
-def test_auth_service_errors_are_503(client, monkeypatch, status_code):
-    auth_response(monkeypatch, status_code)
-    response = client.get("/api/v1/me", headers={"Authorization": "Bearer token"})
-    assert response.status_code == 503
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {"exp": int(time.time()) - 120},  # past the 30 s leeway
+        {"aud": "anon"},
+        {"iss": "https://evil.example/auth/v1"},
+        {"key": OTHER_KEY},
+        {"exp": None},
+        {"sub": None},
+        {"aud": None},
+        {"sub": "service"},
+    ],
+    ids=[
+        "expired",
+        "wrong-audience",
+        "wrong-issuer",
+        "wrong-key",
+        "no-exp",
+        "no-sub",
+        "no-aud",
+        "non-uuid-sub",
+    ],
+)
+async def test_bad_token_returns_401(overrides):
+    # Signed inside the test so a slow run cannot expire the token and mask the real check.
+    with pytest.raises(HTTPException) as exc:
+        await verify(make_token(**overrides))
+    assert exc.value.status_code == 401
+    assert exc.value.headers == {"WWW-Authenticate": "Bearer"}
 
 
-@pytest.mark.parametrize("body", [{}, {"id": "bad"}, {"id": 123}, ["bad"]])
-def test_invalid_auth_response_is_503(client, monkeypatch, body):
-    auth_response(monkeypatch, body=body)
-    assert client.get("/api/v1/me", headers={"Authorization": "Bearer token"}).status_code == 503
+@pytest.mark.parametrize(
+    "email",
+    [
+        "bob@gmail.com",
+        "x@northeastern.edu.evil.com",
+        "x@evilnortheastern.edu",
+        ["a@northeastern.edu"],
+        None,
+    ],
+    ids=["other-domain", "suffix-trick", "lookalike", "not-a-string", "missing"],
+)
+async def test_non_northeastern_email_returns_403(email):
+    with pytest.raises(HTTPException) as exc:
+        await verify(make_token(email=email))
+    assert exc.value.status_code == 403
 
 
-def test_missing_profile_is_404(client, monkeypatch):
-    auth_response(monkeypatch, body={"id": "99999999-9999-9999-9999-999999999999"})
-    response = client.get("/api/v1/me", headers={"Authorization": "Bearer token"})
-    assert response.status_code == 404
-    assert response.json() == {"detail": "User profile not found"}
+async def test_token_expired_within_leeway_is_accepted():
+    assert await verify(make_token(exp=int(time.time()) - 10)) == USER_ID
 
 
-@pytest.mark.parametrize("app_env,enabled", [("dev", False), ("prod", False), ("prod", True)])
-def test_dev_impersonation_requires_opt_in_and_is_disabled_in_prod(client, app_env, enabled):
-    app.dependency_overrides[get_settings] = lambda: Settings(
-        _env_file=None,
-        app_env=app_env,
-        dev_auth_enabled=enabled,
-    )
-    response = client.get("/api/v1/me", headers={"X-Dev-User": str(ALICE_ID)})
-    assert response.status_code == 401
+async def test_uppercase_northeastern_email_is_allowed():
+    assert await verify(make_token(email="Student@Northeastern.EDU")) == USER_ID
 
 
-def test_missing_auth_configuration_is_503(client):
-    app.dependency_overrides[get_settings] = lambda: Settings(_env_file=None)
-    response = client.get("/api/v1/me", headers={"Authorization": "Bearer token"})
-    assert response.status_code == 503
+async def test_jwks_unreachable_returns_503(monkeypatch):
+    def down(token):
+        raise jwt.PyJWKClientConnectionError("JWKS unreachable")
 
-
-def test_nullable_profile_fields(client):
-    response = client.get("/api/v1/me", headers={"X-Dev-User": str(BOB_ID)})
-    assert response.status_code == 200
-    assert response.json()["display_name"] is None
-
-
-def test_malformed_dev_user_is_401(client):
-    assert client.get("/api/v1/me", headers={"X-Dev-User": "not-a-uuid"}).status_code == 401
+    monkeypatch.setattr(auth._jwks, "get_signing_key_from_jwt", down)
+    with pytest.raises(HTTPException) as exc:
+        await verify(make_token())
+    assert exc.value.status_code == 503
