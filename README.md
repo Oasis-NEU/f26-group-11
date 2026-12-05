@@ -1,5 +1,11 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Frontend
+
+The `frontend` branch adds the approved Find courses and My courses screens.
+See [frontend setup and verification](docs/frontend.md). Run `npm run dev` and
+open `http://localhost:3000/?demo=1` to explore the course catalog without an account.
+
 ## Database
 
 KhouryConnect's PostgreSQL schema, local setup, and verification commands are in
