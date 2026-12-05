@@ -1,5 +1,12 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Frontend
+
+The `frontend` branch adds the KhouryConnect course and discussion workspace.
+See [frontend setup, feature map, and demo](docs/frontend.md). Run `npm run dev`
+and open `http://localhost:3000/?demo=1` for a clearly labeled interactive demo;
+the real workspace uses FastAPI and Supabase Auth.
+
 ## Database
 
 KhouryConnect's PostgreSQL schema, local setup, and verification commands are in
