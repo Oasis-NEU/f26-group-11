@@ -1040,6 +1040,44 @@ select {
 .breadcrumb:hover {
   color: var(--red);
 }
+.community-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 30px 32px;
+  gap: 22px;
+  margin-bottom: 30px;
+}
+.community-hero h1 {
+  font-size: 1.875rem;
+  letter-spacing: -1px;
+  font-weight: 650;
+  line-height: 1.3;
+}
+.community-hero h1 span {
+  display: block;
+  font-size: 1rem;
+  color: #7f8898;
+  letter-spacing: -0.2px;
+  font-weight: 450;
+  margin-top: 5px;
+}
+.community-hero p {
+  font-size: 0.8125rem;
+  color: #9199a7;
+  max-width: 510px;
+  line-height: 1.8;
+  margin-top: 14px;
+}
+.discussion-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 265px;
+  gap: 25px;
+  align-items: start;
+}
 .section-title-row {
   display: flex;
   align-items: center;
@@ -1091,6 +1129,85 @@ select {
   background: var(--line);
   margin: 20px 0;
 }
+.community-details .professor-list {
+  border: 0;
+  padding: 0;
+}
+.community-guidelines {
+  background: #f3edef;
+  border: 1px solid #eee2e7;
+  border-radius: 10px;
+  color: #a0687b;
+  padding: 22px;
+  margin-top: 20px;
+}
+.community-guidelines h3 {
+  font-size: 0.875rem;
+  line-height: 1.6;
+  margin: 12px 0 9px;
+  font-weight: 550;
+}
+.community-guidelines p {
+  font-size: 0.75rem;
+  line-height: 1.9;
+  color: #a18b95;
+}
+.post-feed {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+.post-card {
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: #fff;
+  padding: 24px 26px;
+  min-width: 0;
+}
+.post-author-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+.post-author-row strong {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.post-author-row small {
+  display: block;
+  font-size: 0.625rem;
+  color: #a0a8b4;
+  margin-top: 1px;
+}
+.post-title-link h3 {
+  font-size: 1.0625rem;
+  line-height: 1.5;
+  letter-spacing: -0.25px;
+  font-weight: 600;
+}
+.post-title-link:hover {
+  color: var(--red);
+}
+.post-excerpt {
+  font-size: 0.8125rem;
+  line-height: 1.9;
+  color: #8d96a5;
+  margin-top: 10px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.post-actions {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin-top: 22px;
+}
 .vote-control {
   display: inline-flex;
   align-items: center;
@@ -1120,6 +1237,22 @@ select {
   min-width: 16px;
   text-align: center;
 }
+.discussion-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #919aa8;
+  font-size: 0.6875rem;
+}
+.discussion-link:hover {
+  color: var(--red);
+}
+.you-label {
+  font-size: 0.5625rem;
+  color: #b78290;
+  font-weight: 450;
+  margin-left: 7px;
+}
 .notice {
   display: flex;
   align-items: flex-start;
@@ -1138,11 +1271,129 @@ select {
 .notice svg {
   margin-top: 2px;
 }
+.load-more {
+  text-align: center;
+  margin-top: 22px;
+}
+.post-detail-page {
+  max-width: 900px;
+  margin: auto;
+}
+.post-card-detail {
+  padding: 32px 35px;
+}
+.post-owner-actions {
+  margin-left: auto;
+  display: flex;
+  gap: 4px;
+}
+.post-detail-title {
+  font-size: 1.7rem;
+  line-height: 1.4;
+  font-weight: 650;
+  letter-spacing: -0.8px;
+  margin: 23px 0 18px;
+  overflow-wrap: anywhere;
+}
+.post-body {
+  white-space: pre-wrap;
+  font-size: 0.9375rem;
+  line-height: 1.95;
+  color: #6f7a8c;
+  overflow-wrap: anywhere;
+}
+.comments-section {
+  margin-top: 32px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 28px 32px;
+}
+.comments-section .section-title-row {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 21px;
+}
+.comments-section h2 {
+  font-size: 1rem;
+}
+.comment {
+  display: flex;
+  gap: 11px;
+  padding: 20px 0;
+  border-bottom: 1px solid #f1f3f6;
+}
+.comment-main {
+  min-width: 0;
+  flex: 1;
+}
+.comment-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+.comment-meta strong {
+  font-size: 0.75rem;
+  font-weight: 550;
+}
+.comment-meta time {
+  font-size: 0.625rem;
+  color: #a8aeba;
+}
+.comment-main p {
+  font-size: 0.8125rem;
+  line-height: 1.9;
+  margin: 7px 0;
+  color: #7e8898;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.comment-actions {
+  display: flex;
+  gap: 14px;
+}
+.comment-actions button {
+  font-size: 0.625rem;
+  background: transparent;
+  padding: 4px 0;
+  color: #9a8790;
+}
+.comment-actions button:hover {
+  color: var(--red);
+}
+.reply-context {
+  font-size: 0.625rem;
+  color: #aba1a6;
+}
+.reply-form {
+  margin-top: 25px;
+  position: relative;
+}
+.reply-form label {
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
 .cancel-reply {
   position: absolute;
   right: 0;
   top: 0;
   font-size: 0.6875rem;
+}
+.join-to-reply {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  padding-top: 25px;
+}
+.join-to-reply strong {
+  font-size: 0.875rem;
+}
+.join-to-reply p {
+  font-size: 0.75rem;
+  color: #99a1ae;
+  margin-top: 4px;
 }
 .modal {
   border: 0;
@@ -1225,6 +1476,21 @@ select {
   font-size: 0.6875rem;
   font-weight: 400;
   line-height: 1.8;
+}
+.composer-course {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8125rem;
+  color: #a55b6e;
+  background: #fdf5f7;
+  padding: 12px 14px;
+  border-radius: 8px;
+}
+.composer-course span {
+  color: #a38b94;
+  font-size: 0.6875rem;
 }
 .form-error {
   background: #fff1f3;
@@ -1467,17 +1733,23 @@ select {
 .course-description,
 .professor-row,
 .professor-heading strong,
+.post-excerpt,
 .panel > p,
+.community-guidelines p,
 .auth-form-panel > p,
 .auth-story > p,
 .form-stack label,
 .form-stack input,
 .form-stack textarea,
+.reply-form label,
+.comment-main p,
 .notice p {
   font-size: 0.875rem;
 }
 .course-description,
+.post-excerpt,
 .panel > p,
+.community-guidelines p,
 .page-heading p {
   color: #758092;
 }
@@ -1500,6 +1772,11 @@ select {
 .demo-banner button,
 .topbar-school,
 .topbar-college,
+.post-author-row small,
+.discussion-link,
+.comment-actions button,
+.comment-meta time,
+.reply-context,
 .form-stack label small,
 .auth-switch,
 .auth-demo small {
@@ -1548,6 +1825,13 @@ select {
 }
 .sidebar-section-label {
   font-size: 0.625rem;
+}
+.post-author-row strong,
+.comment-meta strong {
+  font-size: 0.8125rem;
+}
+.you-label {
+  font-size: 0.6875rem;
 }
 .profile-form > div > p {
   font-size: 0.875rem;
@@ -1620,6 +1904,10 @@ select {
   .toast {
     left: calc(50% + 109px);
   }
+  .discussion-layout {
+    grid-template-columns: minmax(0, 1fr) 225px;
+    gap: 18px;
+  }
   .panel {
     padding: 20px;
   }
@@ -1648,6 +1936,17 @@ select {
   }
 }
 @media (max-width: 960px) {
+  .discussion-layout {
+    grid-template-columns: 1fr;
+  }
+  .community-details {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  .community-guidelines {
+    margin-top: 0;
+  }
   .profile-layout {
     grid-template-columns: 1fr;
   }
@@ -1811,6 +2110,24 @@ select {
   }
   .demo-banner > span {
     align-items: flex-start;
+  }
+  .community-hero {
+    padding: 25px;
+  }
+  .community-hero h1 {
+    font-size: 1.7rem;
+  }
+  .community-hero .eyebrow {
+    font-size: 0.5rem;
+  }
+  .post-detail-title {
+    font-size: 1.5rem;
+  }
+  .post-card-detail {
+    padding: 27px;
+  }
+  .comments-section {
+    padding: 25px;
   }
   .auth-form-panel {
     padding: 35px 30px;
@@ -1988,11 +2305,86 @@ select {
   .badge-demo {
     font-size: 0.5625rem;
   }
+  .community-hero {
+    padding: 23px;
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .community-hero h1 span {
+    font-size: 0.9375rem;
+  }
+  .community-hero p {
+    font-size: 0.8125rem;
+  }
+  .community-hero .button {
+    width: 100%;
+  }
+  .community-details {
+    grid-template-columns: 1fr;
+  }
+  .community-guidelines {
+    display: none;
+  }
   .section-title-row h2 {
     font-size: 1rem;
   }
   .section-title-row .button {
     font-size: 0.6875rem;
+  }
+  .post-card {
+    padding: 22px;
+  }
+  .post-title-link h3 {
+    font-size: 1.0625rem;
+  }
+  .post-excerpt {
+    font-size: 0.8125rem;
+  }
+  .post-author-row strong {
+    font-size: 0.8125rem;
+  }
+  .post-author-row small {
+    font-size: 0.6875rem;
+  }
+  .post-actions {
+    gap: 13px;
+  }
+  .discussion-link {
+    font-size: 0.6875rem;
+  }
+  .post-detail-title {
+    font-size: 1.4rem;
+  }
+  .post-body {
+    font-size: 0.875rem;
+  }
+  .comments-section {
+    padding: 22px 18px;
+  }
+  .comments-section .section-title-row {
+    flex-wrap: wrap;
+  }
+  .comment-meta {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .comment-main p {
+    font-size: 0.8125rem;
+  }
+  .comment-actions button {
+    font-size: 0.75rem;
+  }
+  .comment-meta strong {
+    font-size: 0.8125rem;
+  }
+  .comment-meta time {
+    font-size: 0.6875rem;
+  }
+  .join-to-reply {
+    flex-direction: column;
+    align-items: stretch;
   }
   .form-grid {
     grid-template-columns: 1fr;
@@ -2094,10 +2486,20 @@ select {
   border-radius: inherit;
   object-fit: cover;
 }
+.post-body,
+.comment-main p {
+  font-size: 1rem;
+}
 @media (max-width: 480px) {
   .course-description,
   .professor-row,
-  .form-stack label {
+  .form-stack label,
+  .community-hero p,
+  .post-excerpt {
     font-size: 0.875rem;
+  }
+  .post-body,
+  .comment-main p {
+    font-size: 1rem;
   }
 }

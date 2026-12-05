@@ -118,13 +118,18 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
         <nav className="community-nav" aria-label="Joined communities">
           {app.joined.map((course, index) => (
-            <div key={course.community_id} className="community-nav-link">
+            <Link
+              key={course.community_id}
+              href={`/courses/${course.slug}`}
+              onClick={() => setMenuOpen(false)}
+              className={`community-nav-link ${path === `/courses/${course.slug}` ? "active" : ""}`}
+            >
               <span className={`course-dot tone-${index % 4}`} />
               <span>
                 <strong>{course.course_code}</strong>
                 <small>{course.course_name}</small>
               </span>
-            </div>
+            </Link>
           ))}
         </nav>
         {!app.joined.length && (
@@ -215,8 +220,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="demo-banner">
             <span>
               <Icon name="info" size={15} />
-              You’re exploring sample courses. Demo changes stay in this
-              browser.
+              You’re exploring sample courses and conversations. Demo changes
+              stay in this browser.
             </span>
             <button onClick={app.exitDemo}>Exit demo</button>
           </div>

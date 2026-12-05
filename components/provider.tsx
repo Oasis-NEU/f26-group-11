@@ -70,13 +70,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let storedMode: string | null = null;
     try {
-      storedMode = localStorage.getItem("khouryconnect-catalog-mode");
+      storedMode = localStorage.getItem("khouryconnect-mode");
       const stored = JSON.parse(
         localStorage.getItem(DEMO_STORAGE_KEY) || "null",
       );
       if (
         stored?.version === 1 &&
-        [stored.communities, stored.joined].every(Array.isArray) &&
+        [
+          stored.communities,
+          stored.posts,
+          stored.comments,
+          stored.joined,
+        ].every(Array.isArray) &&
         stored.professors &&
         stored.profile?.user_id === DEMO_USER_ID
       )
@@ -88,7 +93,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       new URLSearchParams(window.location.search).get("demo") === "1";
     if (demoLink) {
       try {
-        localStorage.setItem("khouryconnect-catalog-mode", "demo");
+        localStorage.setItem("khouryconnect-mode", "demo");
       } catch {
         /* Optional persistence. */
       }
@@ -186,7 +191,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const enterDemo = () => {
     try {
-      localStorage.setItem("khouryconnect-catalog-mode", "demo");
+      localStorage.setItem("khouryconnect-mode", "demo");
     } catch {
       /* Optional persistence. */
     }
@@ -194,7 +199,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   };
   const exitDemo = () => {
     try {
-      localStorage.removeItem("khouryconnect-catalog-mode");
+      localStorage.removeItem("khouryconnect-mode");
     } catch {
       /* Optional persistence. */
     }
