@@ -122,6 +122,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           nextState,
           options.method || "GET",
           path,
+          (options.body || {}) as Record<string, unknown>,
         );
         demoState.current = nextState;
         if (options.method && options.method !== "GET") {

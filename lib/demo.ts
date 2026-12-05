@@ -117,8 +117,31 @@ export function handleDemoRequest(
   state: DemoState,
   method: string,
   path: string,
+  body: Record<string, unknown> = {},
 ): unknown {
   const pathname = new URL(path, "https://demo.local").pathname;
+  if (method === "PATCH" && pathname === "/users/me") {
+    const allowed = [
+      "first_name",
+      "last_name",
+      "year",
+      "major",
+      "minor",
+      "display_name",
+      "bio",
+      "avatar_url",
+    ];
+    for (const [key, value] of Object.entries(body)) {
+      if (
+        !allowed.includes(key) ||
+        (value !== null && typeof value !== "string")
+      ) {
+        throw new DemoError(422, "This profile field cannot be changed.");
+      }
+    }
+    Object.assign(state.profile, body);
+    return state.profile;
+  }
   if (method === "GET") {
     if (pathname === "/communities") return state.communities;
     if (pathname === "/users/me") return state.profile;

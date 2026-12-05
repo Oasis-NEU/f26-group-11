@@ -27,8 +27,8 @@ the demo. Joining and leaving in live mode requires a signed-in session.
 
 The bridge is limited to community and professor reads, the current user's
 profile/memberships, and membership changes. Course discussion, post/reply
-editors and profile editing remain separate local work and
-are not part of this increment. Community/profile navigation is deferred until
+editors remain separate local work and
+are not part of this increment. Community navigation is deferred until
 those screens are approved. No backend or database files are changed.
 
 Next.js and its ESLint configuration are pinned to the compatible `16.4.6`
@@ -48,3 +48,9 @@ contains the new-password form. Configure Supabase Auth’s Site URL and redirec
 allowlist for `/auth/callback` and `/auth/callback?next=/auth/reset` on the app
 origin. Signup and recovery email delivery depend on the hosted Auth settings.
 The backend requires a verified access token with a Northeastern email address.
+
+## Profile
+
+`/profile` lets a signed-in student edit their name, display name, year, major,
+minor, bio, and HTTPS avatar URL. The demo persists these changes locally.
+Identity and email fields cannot be edited through the profile API.

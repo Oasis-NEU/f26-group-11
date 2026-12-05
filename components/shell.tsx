@@ -56,6 +56,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const navigation: { href: string; label: string; icon: IconName }[] = [
     { href: "/", label: "Find courses", icon: "grid" },
     { href: "/my-courses", label: "My courses", icon: "book" },
+    { href: "/profile", label: "My profile", icon: "user" },
   ];
   const name = displayName(app.profile);
 
@@ -145,7 +146,11 @@ export function AppShell({ children }: { children: ReactNode }) {
             </Link>
           </div>
           {app.signedIn ? (
-            <div className="sidebar-profile">
+            <Link
+              href="/profile"
+              className="sidebar-profile"
+              onClick={() => setMenuOpen(false)}
+            >
               <Avatar name={name} url={app.profile?.avatar_url} />
               <span>
                 <strong>{name}</strong>
@@ -153,7 +158,8 @@ export function AppShell({ children }: { children: ReactNode }) {
                   {app.demo ? "Demo student" : "Northeastern student"}
                 </small>
               </span>
-            </div>
+              <Icon name="chevron" size={17} />
+            </Link>
           ) : (
             <Link href="/auth" className="button button-primary sidebar-signin">
               Sign in
@@ -190,9 +196,9 @@ export function AppShell({ children }: { children: ReactNode }) {
               <span className="badge badge-demo">Demo workspace</span>
             )}
             {app.signedIn ? (
-              <span aria-label={`Signed in as ${name}`}>
+              <Link href="/profile" aria-label="View your profile">
                 <Avatar name={name} url={app.profile?.avatar_url} />
-              </span>
+              </Link>
             ) : (
               !authPage && (
                 <Link

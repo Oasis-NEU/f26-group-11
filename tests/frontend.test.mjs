@@ -70,16 +70,12 @@ test("the API bridge only admits catalog reads and membership actions", () => {
     "/comments/1",
     "/communities/cs1800/posts",
     "/communities/../users/me",
-    "/users/me",
   ]) {
     assert.equal(isCourseApiRequest("PATCH", path), false);
   }
   assert.equal(isCourseApiRequest("GET", "/communities/cs1800/posts"), false);
   assert.equal(isCourseApiRequest("POST", "/users/me"), false);
-  assert.throws(
-    () => handleDemoRequest(createDemoState(), "PATCH", "/users/me"),
-    (error) => error.status === 404,
-  );
+  assert.ok(isCourseApiRequest("PATCH", "/users/me"));
 });
 
 test("API requests forward bearer tokens and JSON and accept empty membership responses", async (t) => {
@@ -126,4 +122,30 @@ test("live failures remain readable failures rather than becoming sample data", 
     (error) =>
       error.status === 503 && error.message.includes("reach KhouryConnect"),
   );
+});
+
+test("profile edits persist allowed fields without changing identity", () => {
+  const state = createDemoState();
+  const id = state.profile.user_id;
+  const email = state.profile.email;
+  handleDemoRequest(state, "PATCH", "/users/me", {
+    display_name: "New name",
+    bio: null,
+    major: "Data Science",
+  });
+  assert.equal(state.profile.display_name, "New name");
+  assert.equal(state.profile.bio, null);
+  assert.equal(state.profile.major, "Data Science");
+  assert.equal(state.profile.user_id, id);
+  assert.equal(state.profile.email, email);
+  for (const body of [
+    { email: "other@example.com" },
+    { user_id: "another" },
+    { bio: 42 },
+  ]) {
+    assert.throws(
+      () => handleDemoRequest(state, "PATCH", "/users/me", body),
+      (error) => error.status === 422,
+    );
+  }
 });
