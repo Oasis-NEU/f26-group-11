@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import Link from "next/link";
 import { Icon, type IconName } from "./icons";
 import { initials } from "@/lib/types";
 import { useApp } from "./provider";
@@ -113,14 +114,17 @@ export function SignInPrompt({
       title={title}
       action={
         <div className="button-row">
+          <Link href="/auth" className="button button-primary">
+            Sign in to continue
+          </Link>
           <button className="button button-secondary" onClick={enterDemo}>
             Explore the demo
           </button>
         </div>
       }
     >
-      Your joined courses appear here when you’re signed in. You can explore
-      course memberships in the demo without an account.
+      Use your Northeastern email to connect with classmates and join the
+      conversation.
     </EmptyState>
   );
 }
@@ -228,5 +232,21 @@ export function ConfirmDialog({
         </button>
       </div>
     </Modal>
+  );
+}
+
+export function Time({
+  value,
+  edited = false,
+}: {
+  value: string;
+  edited?: boolean;
+}) {
+  const date = new Date(value);
+  return (
+    <time dateTime={value} title={date.toLocaleString()}>
+      {date.toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+      {edited ? " · Edited" : ""}
+    </time>
   );
 }

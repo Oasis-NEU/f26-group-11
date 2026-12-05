@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import type { Community, Professor } from "@/lib/types";
 import { department } from "@/lib/types";
 import { useApp, useResource } from "./provider";
@@ -23,6 +24,7 @@ export function MembershipButton({
   full?: boolean;
 }) {
   const { signedIn, joined, request, refresh, notify } = useApp();
+  const router = useRouter();
   const [pending, setPending] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -56,10 +58,10 @@ export function MembershipButton({
     <>
       <button
         className={`button ${member ? "button-secondary" : "button-primary"} ${full ? "button-full" : ""}`}
-        disabled={pending || !signedIn}
-        title={!signedIn ? "Sign in to join this course" : undefined}
+        disabled={pending}
         onClick={() => {
-          if (member) setConfirm(true);
+          if (!signedIn) router.push("/auth");
+          else if (member) setConfirm(true);
           else void changeMembership();
         }}
       >
@@ -80,7 +82,7 @@ export function MembershipButton({
       {confirm && (
         <ConfirmDialog
           title={`Leave ${course.course_code}?`}
-          description="This removes the course from My courses. You can join it again whenever you’re ready."
+          description="You can still read the discussions. Join again whenever you’re ready to post or reply."
           confirmLabel="Leave course"
           pending={pending}
           error={error}
@@ -172,10 +174,10 @@ function CourseCard({ course, index }: { course: Community; index: number }) {
           </span>
         )}
       </div>
-      <div className="course-title-link">
+      <Link href={`/courses/${course.slug}`} className="course-title-link">
         <h2>{course.course_code}</h2>
         <h3>{course.course_name}</h3>
-      </div>
+      </Link>
       <p className="course-description">
         {course.description ||
           "Find your classmates, ask a question, and learn together."}
@@ -183,6 +185,11 @@ function CourseCard({ course, index }: { course: Community; index: number }) {
       <ProfessorList slug={course.slug} compact />
       <div className="course-card-actions">
         <MembershipButton course={course} full />
+        {member && (
+          <Link className="course-open-link" href={`/courses/${course.slug}`}>
+            Open community <Icon name="chevron" size={15} />
+          </Link>
+        )}
       </div>
     </article>
   );

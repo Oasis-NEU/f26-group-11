@@ -40,6 +40,7 @@ interface AppContext {
   refresh: () => Promise<void>;
   enterDemo: () => void;
   exitDemo: () => void;
+  signOut: () => Promise<void>;
   notify: (message: string) => void;
   toast: string | null;
 }
@@ -69,13 +70,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let storedMode: string | null = null;
     try {
-      storedMode = localStorage.getItem("khouryconnect-catalog-mode");
+      storedMode = localStorage.getItem("khouryconnect-mode");
       const stored = JSON.parse(
         localStorage.getItem(DEMO_STORAGE_KEY) || "null",
       );
       if (
         stored?.version === 1 &&
-        [stored.communities, stored.joined].every(Array.isArray) &&
+        [
+          stored.communities,
+          stored.posts,
+          stored.comments,
+          stored.joined,
+        ].every(Array.isArray) &&
         stored.professors &&
         stored.profile?.user_id === DEMO_USER_ID
       )
@@ -87,7 +93,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       new URLSearchParams(window.location.search).get("demo") === "1";
     if (demoLink) {
       try {
-        localStorage.setItem("khouryconnect-catalog-mode", "demo");
+        localStorage.setItem("khouryconnect-mode", "demo");
       } catch {
         /* Optional persistence. */
       }
@@ -100,9 +106,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
     const {
       data: { subscription },
-    } = auth.auth.onAuthStateChange((_event, nextSession) => {
+    } = auth.auth.onAuthStateChange((event, nextSession) => {
       setSession(nextSession);
       setReady(true);
+      if (
+        event === "PASSWORD_RECOVERY" &&
+        window.location.pathname !== "/auth/reset"
+      )
+        window.location.assign("/auth/reset");
     });
     return () => subscription.unsubscribe();
   }, []);
@@ -116,6 +127,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           nextState,
           options.method || "GET",
           path,
+          (options.body || {}) as Record<string, unknown>,
         );
         demoState.current = nextState;
         if (options.method && options.method !== "GET") {
@@ -179,7 +191,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const enterDemo = () => {
     try {
-      localStorage.setItem("khouryconnect-catalog-mode", "demo");
+      localStorage.setItem("khouryconnect-mode", "demo");
     } catch {
       /* Optional persistence. */
     }
@@ -187,7 +199,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   };
   const exitDemo = () => {
     try {
-      localStorage.removeItem("khouryconnect-catalog-mode");
+      localStorage.removeItem("khouryconnect-mode");
     } catch {
       /* Optional persistence. */
     }
@@ -195,6 +207,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const url = new URL(window.location.href);
     url.searchParams.delete("demo");
     window.history.replaceState(null, "", url);
+  };
+  const signOut = async () => {
+    if (demo) {
+      exitDemo();
+      return;
+    }
+    const { error } = await getAuthClient()!.auth.signOut();
+    if (error) throw error;
+    notify("You’ve signed out.");
   };
 
   return (
@@ -213,6 +234,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         refresh,
         enterDemo,
         exitDemo,
+        signOut,
         notify,
         toast,
       }}

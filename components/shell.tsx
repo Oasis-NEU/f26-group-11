@@ -52,9 +52,11 @@ export function AppShell({ children }: { children: ReactNode }) {
       previous?.focus();
     };
   }, [menuOpen]);
+  const authPage = path.startsWith("/auth");
   const navigation: { href: string; label: string; icon: IconName }[] = [
     { href: "/", label: "Find courses", icon: "grid" },
     { href: "/my-courses", label: "My courses", icon: "book" },
+    { href: "/profile", label: "My profile", icon: "user" },
   ];
   const name = displayName(app.profile);
 
@@ -116,13 +118,18 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
         <nav className="community-nav" aria-label="Joined communities">
           {app.joined.map((course, index) => (
-            <div key={course.community_id} className="community-nav-link">
+            <Link
+              key={course.community_id}
+              href={`/courses/${course.slug}`}
+              onClick={() => setMenuOpen(false)}
+              className={`community-nav-link ${path === `/courses/${course.slug}` ? "active" : ""}`}
+            >
               <span className={`course-dot tone-${index % 4}`} />
               <span>
                 <strong>{course.course_code}</strong>
                 <small>{course.course_name}</small>
               </span>
-            </div>
+            </Link>
           ))}
         </nav>
         {!app.joined.length && (
@@ -144,7 +151,11 @@ export function AppShell({ children }: { children: ReactNode }) {
             </Link>
           </div>
           {app.signedIn ? (
-            <div className="sidebar-profile">
+            <Link
+              href="/profile"
+              className="sidebar-profile"
+              onClick={() => setMenuOpen(false)}
+            >
               <Avatar name={name} url={app.profile?.avatar_url} />
               <span>
                 <strong>{name}</strong>
@@ -152,14 +163,12 @@ export function AppShell({ children }: { children: ReactNode }) {
                   {app.demo ? "Demo student" : "Northeastern student"}
                 </small>
               </span>
-            </div>
+              <Icon name="chevron" size={17} />
+            </Link>
           ) : (
-            <button
-              onClick={app.enterDemo}
-              className="button button-primary sidebar-signin"
-            >
-              Explore the demo
-            </button>
+            <Link href="/auth" className="button button-primary sidebar-signin">
+              Sign in
+            </Link>
           )}
         </div>
       </aside>
@@ -192,16 +201,18 @@ export function AppShell({ children }: { children: ReactNode }) {
               <span className="badge badge-demo">Demo workspace</span>
             )}
             {app.signedIn ? (
-              <span aria-label={`Signed in as ${name}`}>
+              <Link href="/profile" aria-label="View your profile">
                 <Avatar name={name} url={app.profile?.avatar_url} />
-              </span>
+              </Link>
             ) : (
-              <button
-                onClick={app.enterDemo}
-                className="button button-secondary button-small"
-              >
-                Explore demo
-              </button>
+              !authPage && (
+                <Link
+                  href="/auth"
+                  className="button button-secondary button-small"
+                >
+                  Sign in <Icon name="user" size={15} />
+                </Link>
+              )
             )}
           </div>
         </header>
@@ -209,13 +220,17 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="demo-banner">
             <span>
               <Icon name="info" size={15} />
-              You’re exploring sample courses. Demo changes stay in this
-              browser.
+              You’re exploring sample courses and conversations. Demo changes
+              stay in this browser.
             </span>
             <button onClick={app.exitDemo}>Exit demo</button>
           </div>
         )}
-        <main id="main-content" tabIndex={-1} className="main-content">
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className={`main-content ${authPage ? "auth-content" : ""}`}
+        >
           {children}
         </main>
         <footer className="footer">
