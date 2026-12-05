@@ -1,5 +1,4 @@
 import type { NextRequest } from "next/server";
-import { isCourseApiRequest } from "@/lib/course-api";
 
 /** Keep the FastAPI host server-side and use one browser origin in development and production. */
 async function forward(
@@ -7,8 +6,13 @@ async function forward(
   context: { params: Promise<{ path: string[] }> },
 ) {
   const { path } = await context.params;
-  // Only expose the catalog's reads and membership actions, never arbitrary URLs.
-  if (!isCourseApiRequest(request.method, `/${path.join("/")}`)) {
+  // Restrict the bridge to the application's API namespaces, never arbitrary URLs.
+  if (
+    !["communities", "posts", "comments", "users", "health"].includes(
+      path[0],
+    ) ||
+    path.some((segment) => !/^[A-Za-z0-9_-]+$/.test(segment))
+  ) {
     return Response.json({ detail: "Not found" }, { status: 404 });
   }
   const base = (
@@ -54,4 +58,10 @@ async function forward(
   }
 }
 
-export { forward as GET, forward as POST, forward as DELETE };
+export {
+  forward as GET,
+  forward as POST,
+  forward as PATCH,
+  forward as PUT,
+  forward as DELETE,
+};
