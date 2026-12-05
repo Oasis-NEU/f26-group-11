@@ -234,3 +234,19 @@ export function ConfirmDialog({
     </Modal>
   );
 }
+
+export function Time({
+  value,
+  edited = false,
+}: {
+  value: string;
+  edited?: boolean;
+}) {
+  const date = new Date(value);
+  return (
+    <time dateTime={value} title={date.toLocaleString()}>
+      {date.toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+      {edited ? " · Edited" : ""}
+    </time>
+  );
+}

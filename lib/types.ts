@@ -26,6 +26,30 @@ export interface Profile {
   avatar_url: string | null;
 }
 
+export interface Post {
+  post_id: number;
+  author_id: string;
+  community_id: number;
+  title: string;
+  content: string;
+  created_at: string;
+  updated_at: string;
+  score: number;
+  author_name: string | null;
+  my_vote: 1 | -1 | null;
+}
+
+export interface Comment {
+  comment_id: number;
+  post_id: number;
+  parent_comment_id: number | null;
+  author_id: string;
+  author_name: string | null;
+  content: string;
+  created_at: string;
+  updated_at: string;
+}
+
 export type RequestOptions = Omit<RequestInit, "body"> & { body?: unknown };
 export type ApiRequest = <T>(
   path: string,
