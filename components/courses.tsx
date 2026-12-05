@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import type { Community, Professor } from "@/lib/types";
 import { department } from "@/lib/types";
@@ -23,6 +24,7 @@ export function MembershipButton({
   full?: boolean;
 }) {
   const { signedIn, joined, request, refresh, notify } = useApp();
+  const router = useRouter();
   const [pending, setPending] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -56,10 +58,10 @@ export function MembershipButton({
     <>
       <button
         className={`button ${member ? "button-secondary" : "button-primary"} ${full ? "button-full" : ""}`}
-        disabled={pending || !signedIn}
-        title={!signedIn ? "Sign in to join this course" : undefined}
+        disabled={pending}
         onClick={() => {
-          if (member) setConfirm(true);
+          if (!signedIn) router.push("/auth");
+          else if (member) setConfirm(true);
           else void changeMembership();
         }}
       >

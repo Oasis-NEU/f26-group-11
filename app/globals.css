@@ -1188,6 +1188,44 @@ select {
   gap: 10px;
   margin-top: 22px;
 }
+.form-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 19px;
+}
+.form-stack label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 0.75rem;
+  font-weight: 550;
+  color: #5e6878;
+}
+.form-stack input,
+.form-stack textarea {
+  background: white;
+  border: 1px solid #e0e5ed;
+  border-radius: 7px;
+  padding: 11px 13px;
+  width: 100%;
+  font-size: 0.8125rem;
+  color: var(--ink);
+  font-weight: 400;
+  line-height: 1.65;
+}
+.form-stack input::placeholder,
+.form-stack textarea::placeholder {
+  color: #aeb5c1;
+}
+.form-stack textarea {
+  resize: vertical;
+  min-height: 100px;
+}
+.form-stack label small {
+  font-size: 0.6875rem;
+  font-weight: 400;
+  line-height: 1.8;
+}
 .form-error {
   background: #fff1f3;
   color: #b24a60;
@@ -1197,6 +1235,143 @@ select {
   border-radius: 7px;
   border: 1px solid #f8d6df;
 }
+.form-success {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  background: #f1f8f3;
+  color: #61836b;
+  padding: 13px 14px;
+  border-radius: 7px;
+  font-size: 0.75rem;
+  line-height: 1.8;
+}
+.form-success svg {
+  margin-top: 2px;
+}
+.auth-content {
+  padding-top: 50px;
+  display: flex;
+  align-items: center;
+}
+.auth-layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  max-width: 990px;
+  width: 100%;
+  overflow: hidden;
+  margin: 0 auto;
+}
+.auth-story {
+  background: #fcf1f3;
+  padding: 42px 36px;
+  position: relative;
+  overflow: hidden;
+}
+.auth-story .eyebrow {
+  font-size: 0.5rem;
+  letter-spacing: 1.1px;
+}
+.auth-story h1 {
+  font-size: 2.4rem;
+  line-height: 1.25;
+  font-weight: 600;
+  letter-spacing: -1.5px;
+  margin-top: 29px;
+  color: #4a3039;
+}
+.auth-story h1 > span {
+  color: #c92c45;
+}
+.auth-story > p {
+  font-size: 0.8125rem;
+  color: #a18a94;
+  line-height: 1.9;
+  margin-top: 20px;
+  max-width: 270px;
+}
+.auth-story .course-art {
+  max-width: 95%;
+  width: 250px;
+  margin: 14px 0 22px;
+}
+.auth-story-note {
+  display: flex;
+  gap: 10px;
+  font-size: 0.625rem;
+  line-height: 1.9;
+  color: #ac8d98;
+  align-items: center;
+}
+.auth-form-panel {
+  padding: 37px 36px;
+}
+.auth-small-mark {
+  display: block;
+  font-size: 1.75rem;
+  letter-spacing: -2px;
+  font-weight: 750;
+  margin-bottom: 25px;
+}
+.auth-small-mark span {
+  color: var(--red);
+}
+.auth-form-panel h1 {
+  font-size: 1.5rem;
+  line-height: 1.35;
+  letter-spacing: -0.8px;
+  font-weight: 600;
+}
+.auth-form-panel > p {
+  font-size: 0.75rem;
+  line-height: 1.8;
+  margin: 10px 0 27px;
+}
+.auth-form-panel .form-stack {
+  gap: 16px;
+}
+.forgot-password {
+  align-self: flex-end;
+  font-size: 0.6875rem;
+  margin-top: -3px;
+}
+.auth-switch {
+  text-align: center;
+  font-size: 0.6875rem;
+  color: #929ba9;
+  margin: 3px 0;
+}
+.auth-switch .text-button {
+  font-size: inherit;
+}
+.auth-demo {
+  padding-top: 24px;
+  margin-top: 25px;
+  border-top: 1px solid var(--line);
+  text-align: center;
+}
+.auth-demo > span {
+  display: block;
+  font-size: 0.6875rem;
+  color: #a3aab5;
+  margin-bottom: 12px;
+}
+.auth-demo small {
+  display: block;
+  font-size: 0.625rem;
+  color: #b0b6c0;
+  margin-top: 11px;
+}
+.auth-demo .button {
+  font-size: 0.75rem;
+}
+.signed-in-note > p {
+  font-size: 0.8125rem;
+  color: #8c95a4;
+}
 /* Keep reading text and interactive labels comfortable at every breakpoint. */
 .page-heading p,
 .course-title-link h3,
@@ -1204,6 +1379,11 @@ select {
 .professor-row,
 .professor-heading strong,
 .panel > p,
+.auth-form-panel > p,
+.auth-story > p,
+.form-stack label,
+.form-stack input,
+.form-stack textarea,
 .notice p {
   font-size: 0.875rem;
 }
@@ -1230,7 +1410,10 @@ select {
 .demo-banner,
 .demo-banner button,
 .topbar-school,
-.topbar-college {
+.topbar-college,
+.form-stack label small,
+.auth-switch,
+.auth-demo small {
   font-size: 0.75rem;
 }
 .professor-row {
@@ -1261,7 +1444,14 @@ select {
 .campus-note strong {
   font-size: 0.8125rem;
 }
-.form-error {
+.auth-form-panel .form-stack label {
+  font-size: 0.875rem;
+}
+.auth-demo > span {
+  font-size: 0.75rem;
+}
+.form-error,
+.form-success {
   font-size: 0.8125rem;
 }
 .sidebar-section-label {
@@ -1338,12 +1528,39 @@ select {
   .panel {
     padding: 20px;
   }
+  .auth-story {
+    padding: 35px 26px;
+  }
+  .auth-form-panel {
+    padding: 30px 26px;
+  }
+  .auth-story h1 {
+    font-size: 2.1rem;
+  }
+  .auth-story .eyebrow {
+    line-height: 2;
+  }
   .footer {
     padding-left: 30px;
     padding-right: 30px;
   }
 }
 @media (max-width: 960px) {
+  .auth-layout {
+    grid-template-columns: 1fr;
+  }
+  .auth-story {
+    display: none;
+  }
+  .auth-form-panel {
+    padding: 35px;
+    max-width: 440px;
+    margin: auto;
+    width: 100%;
+  }
+  .auth-content {
+    padding: 30px;
+  }
   .topbar {
     height: 66px;
   }
@@ -1455,6 +1672,9 @@ select {
   }
   .demo-banner > span {
     align-items: flex-start;
+  }
+  .auth-form-panel {
+    padding: 35px 30px;
   }
   .sidebar-profile strong {
     font-size: 0.8125rem;
@@ -1635,6 +1855,25 @@ select {
   .section-title-row .button {
     font-size: 0.6875rem;
   }
+  .auth-content {
+    padding: 22px 18px;
+  }
+  .auth-form-panel {
+    padding: 29px 23px;
+  }
+  .auth-form-panel h1 {
+    font-size: 1.4rem;
+  }
+  .form-stack label {
+    font-size: 0.8125rem;
+  }
+  .form-stack input,
+  .form-stack textarea {
+    font-size: 16px;
+  }
+  .auth-story-note {
+    font-size: 0.75rem;
+  }
   .modal-inner {
     padding: 23px 21px;
   }
@@ -1688,7 +1927,8 @@ select {
 }
 @media (max-width: 480px) {
   .course-description,
-  .professor-row {
+  .professor-row,
+  .form-stack label {
     font-size: 0.875rem;
   }
 }

@@ -40,6 +40,7 @@ interface AppContext {
   refresh: () => Promise<void>;
   enterDemo: () => void;
   exitDemo: () => void;
+  signOut: () => Promise<void>;
   notify: (message: string) => void;
   toast: string | null;
 }
@@ -100,9 +101,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
     const {
       data: { subscription },
-    } = auth.auth.onAuthStateChange((_event, nextSession) => {
+    } = auth.auth.onAuthStateChange((event, nextSession) => {
       setSession(nextSession);
       setReady(true);
+      if (
+        event === "PASSWORD_RECOVERY" &&
+        window.location.pathname !== "/auth/reset"
+      )
+        window.location.assign("/auth/reset");
     });
     return () => subscription.unsubscribe();
   }, []);
@@ -196,6 +202,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
     url.searchParams.delete("demo");
     window.history.replaceState(null, "", url);
   };
+  const signOut = async () => {
+    if (demo) {
+      exitDemo();
+      return;
+    }
+    const { error } = await getAuthClient()!.auth.signOut();
+    if (error) throw error;
+    notify("You’ve signed out.");
+  };
 
   return (
     <Context.Provider
@@ -213,6 +228,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         refresh,
         enterDemo,
         exitDemo,
+        signOut,
         notify,
         toast,
       }}

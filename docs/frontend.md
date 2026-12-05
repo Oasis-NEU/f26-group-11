@@ -21,14 +21,13 @@ live errors.
 
 For live data, run FastAPI separately and set server-only `API_BASE_URL` in
 `.env.local` (default: `http://127.0.0.1:8000/api/v1`). The browser calls a
-same-origin bridge that forwards the current Supabase access token. This
-increment reads an existing signed-in Supabase session; account screens are
-not included yet. Signed-out visitors can browse public courses or explore
+same-origin bridge that forwards the current Supabase access token. Account screens now provide Supabase email/password sign-in, signup, sign-out,
+email confirmation callbacks, and password recovery. Signed-out visitors can browse public courses or explore
 the demo. Joining and leaving in live mode requires a signed-in session.
 
 The bridge is limited to community and professor reads, the current user's
 profile/memberships, and membership changes. Course discussion, post/reply
-editors, profile editing, and account screens remain separate local work and
+editors and profile editing remain separate local work and
 are not part of this increment. Community/profile navigation is deferred until
 those screens are approved. No backend or database files are changed.
 
@@ -41,3 +40,11 @@ patch, including the previously identified framework security fixes.
 npm run test:frontend
 npm run build
 ```
+
+## Accounts
+
+`/auth` contains sign-in, signup, and recovery email forms; `/auth/reset`
+contains the new-password form. Configure Supabase Auth’s Site URL and redirect
+allowlist for `/auth/callback` and `/auth/callback?next=/auth/reset` on the app
+origin. Signup and recovery email delivery depend on the hosted Auth settings.
+The backend requires a verified access token with a Northeastern email address.

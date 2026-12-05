@@ -52,6 +52,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       previous?.focus();
     };
   }, [menuOpen]);
+  const authPage = path.startsWith("/auth");
   const navigation: { href: string; label: string; icon: IconName }[] = [
     { href: "/", label: "Find courses", icon: "grid" },
     { href: "/my-courses", label: "My courses", icon: "book" },
@@ -154,12 +155,9 @@ export function AppShell({ children }: { children: ReactNode }) {
               </span>
             </div>
           ) : (
-            <button
-              onClick={app.enterDemo}
-              className="button button-primary sidebar-signin"
-            >
-              Explore the demo
-            </button>
+            <Link href="/auth" className="button button-primary sidebar-signin">
+              Sign in
+            </Link>
           )}
         </div>
       </aside>
@@ -196,12 +194,14 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <Avatar name={name} url={app.profile?.avatar_url} />
               </span>
             ) : (
-              <button
-                onClick={app.enterDemo}
-                className="button button-secondary button-small"
-              >
-                Explore demo
-              </button>
+              !authPage && (
+                <Link
+                  href="/auth"
+                  className="button button-secondary button-small"
+                >
+                  Sign in <Icon name="user" size={15} />
+                </Link>
+              )
             )}
           </div>
         </header>
@@ -215,7 +215,11 @@ export function AppShell({ children }: { children: ReactNode }) {
             <button onClick={app.exitDemo}>Exit demo</button>
           </div>
         )}
-        <main id="main-content" tabIndex={-1} className="main-content">
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className={`main-content ${authPage ? "auth-content" : ""}`}
+        >
           {children}
         </main>
         <footer className="footer">
